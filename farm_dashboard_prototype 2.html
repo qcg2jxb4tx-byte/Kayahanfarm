@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Çiftlik Yönetim Paneli - Tek Link Prototip</title>
+<style>
+  :root{font-family:Arial,Helvetica,sans-serif}
+  body{margin:0;background:#f4f6f8;color:#111}
+  .center{display:flex;align-items:center;justify-content:center;height:100vh}
+  .card{background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.08);width:960px;max-width:95%;padding:20px}
+  .row{display:flex;gap:12px}
+  .col{flex:1}
+  h1{margin:0 0 12px;font-size:20px}
+  label{display:block;margin:8px 0 4px;font-size:13px}
+  input,select,button,textarea{width:100%;padding:8px;border:1px solid #d6dbe0;border-radius:6px;font-size:14px;box-sizing:border-box}
+  button{cursor:pointer;background:#2b7cff;color:#fff;border:none}
+  .muted{color:#666;font-size:13px}
+  .tabs{display:flex;gap:8px;margin:12px 0 18px}
+  .tab{padding:8px 12px;border-radius:6px;background:#eef3ff;color:#2b7cff;cursor:pointer}
+  .tab.active{background:#2b7cff;color:#fff}
+  .panel{background:#fbfdff;border:1px solid #e8eef8;padding:12px;border-radius:6px;min-height:220px}
+  .flex-between{display:flex;justify-content:space-between;align-items:center}
+  .small{font-size:13px}
+  pre{background:#0f1720;color:#fff;padding:12px;border-radius:6px;overflow:auto;max-height:220px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .btn-ghost{background:transparent;color:#2b7cff;border:1px solid #2b7cff}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .link{color:#2b7cff;cursor:pointer;text-decoration:underline;font-size:13px}
+  .footer{margin-top:12px;font-size:13px;color:#666}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="center">
+  <div class="card" id="card">
+    <div id="loginView">
+      <div class="topbar">
+        <h1>Çiftlik Yönetim Paneli (Prototip)</h1>
+        <div class="muted">Tek link ile giriş — demo</div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Kullanıcı Adı</label>
+          <input id="username" placeholder="admin veya demo"/>
+          <label>Şifre</label>
+          <input id="password" type="password" placeholder="password123"/>
+          <div style="height:12px"></div>
+          <button id="loginBtn">Giriş Yap</button>
+          <div style="height:8px"></div>
+          <button id="guestBtn" class="btn-ghost">Doğrudan Giriş (Misafir)</button>
+          <div class="footer">Hazır kullanıcı: <strong>admin / password123</strong> veya misafir ile giriş yap.</div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="muted">Açıklama</div>
+            <p class="small">Bu tek sayfalık prototip, kullanıcı adı & şifre ile giriş veya "Doğrudan Giriş" (guest) seçeneği sunar. Giriş sonrası finans, tarla, hayvan, araç, fabrika ve üretim zinciri panellerine erişebilirsin. Her panelde ekleme/kaldırma ve JSON export (indir) fonksiyonu vardır.</p>
+            <div style="height:8px"></div>
+            <div class="muted">Gizlilik</div>
+            <p class="small">Bu demo tamamen yerel çalışır. Kimlik doğrulama tarayıcı tarafında emülasyondur — gerçek kullanım için sunucu tarafı auth gereklidir.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboardView" style="display:none">
+      <div class="topbar">
+        <div>
+          <strong id="whoLabel"></strong> · <span id="sessionType" class="muted small"></span>
+        </div>
+        <div>
+          <span class="link" id="logout">Çıkış</span>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="overview">Genel</div>
+        <div class="tab" data-tab="finance">Finans</div>
+        <div class="tab" data-tab="fields">Tarlalar</div>
+        <div class="tab" data-tab="animals">Hayvanlar</div>
+        <div class="tab" data-tab="vehicles">Araçlar</div>
+        <div class="tab" data-tab="factories">Fabrikalar</div>
+        <div class="tab" data-tab="chains">Üretim Zincirleri</div>
+        <div class="tab" data-tab="editor">Ekle / Kaldır</div>
+      </div>
+
+      <div id="panels">
+        <div class="panel" id="overview">
+          <div class="flex-between">
+            <div>
+              <h2 style="margin:0;font-size:16px">Genel Bakış</h2>
+              <div class="muted small">Hızlı istatistikler ve JSON önizleme</div>
+            </div>
+            <div>
+              <button id="downloadJson">Veri İndir (.json)</button>
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="grid">
+            <div>
+              <div class="muted small">Özet</div>
+              <div id="stats" style="padding:8px 0"></div>
+            </div>
+            <div>
+              <div class="muted small">Ham Veri (JSON)</div>
+              <pre id="rawJson"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="finance" style="display:none">
+          <h2 style="margin:0 0 8px">Finans</h2>
+          <div class="grid">
+            <div>
+              <label>Mevcut Döviz & Altın</label>
+              <pre id="financeJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Kredi Ekle (örnek)</label>
+              <input id="loanAmount" placeholder="Kredi miktarı (₺)"/>
+              <label>Günlük Ödeme</label>
+              <input id="loanDaily" placeholder="Günlük ödeme (₺)"/>
+              <label>Faiz (günlük, ondalık)</label>
+              <input id="loanRate" placeholder="0.001"/>
+              <div style="height:8px"></div>
+              <button id="addLoan">Kredi Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="fields" style="display:none">
+          <h2 style="margin:0 0 8px">Tarlalar</h2>
+          <div class="grid">
+            <div>
+              <label>Tarlalar</label>
+              <pre id="fieldsJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Tarla Ekle</label>
+              <input id="fieldSize" placeholder="Size (da)"/>
+              <input id="fieldSoil" placeholder="Soil (0-1)"/>
+              <input id="fieldCrop" placeholder="Crop (örn. wheat)"/>
+              <input id="fieldYield" placeholder="Yield (kg/da)"/>
+              <div style="height:8px"></div>
+              <button id="addField">Tarla Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="animals" style="display:none">
+          <h2 style="margin:0 0 8px">Hayvanlar</h2>
+          <div class="grid">
+            <div>
+              <label>Hayvan Türleri</label>
+              <pre id="animalsJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Hayvan Tipi Ekle</label>
+              <input id="animalType" placeholder="Type (örn. cow)"/>
+              <input id="animalProd" placeholder="DailyProduction"/>
+              <input id="animalFeed" placeholder="FeedCost"/>
+              <input id="animalPrice" placeholder="SellPrice"/>
+              <div style="height:8px"></div>
+              <button id="addAnimalType">Tür Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="vehicles" style="display:none">
+          <h2 style="margin:0 0 8px">Araçlar</h2>
+          <div class="grid">
+            <div>
+              <label>Araçlar</label>
+              <pre id="vehiclesJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Araç Ekle</label>
+              <input id="vehType" placeholder="type"/>
+              <input id="vehFuel" placeholder="fuelPerHour veya electricityCost"/>
+              <input id="vehEff" placeholder="efficiency (ör.1.2)"/>
+              <input id="vehPrice" placeholder="price"/>
+              <div style="height:8px"></div>
+              <button id="addVehicle">Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="factories" style="display:none">
+          <h2 style="margin:0 0 8px">Fabrikalar</h2>
+          <div class="grid">
+            <div>
+              <label>Fabrikalar</label>
+              <pre id="factoriesJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Fabrika Ekle (JSON formatında input)</label>
+              <textarea id="factoryJson" rows="8">{ "type":"newFactory", "input": {"a":1}, "output": {"b":1}, "processingCost": 1 }</textarea>
+              <div style="height:8px"></div>
+              <button id="addFactory">Fabrika Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="chains" style="display:none">
+          <h2 style="margin:0 0 8px">Üretim Zincirleri</h2>
+          <div class="grid">
+            <div>
+              <label>Zincirler</label>
+              <pre id="chainsJson"></pre>
+            </div>
+            <div>
+              <label>Yeni Zincir Ekle (JSON format)</label>
+              <textarea id="chainJson" rows="8">{ "name":"A→B", "level1": {}, "level2": {}, "final": {} }</textarea>
+              <div style="height:8px"></div>
+              <button id="addChain">Zincir Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="editor" style="display:none">
+          <h2 style="margin:0 0 8px">Ekle / Kaldır Paneli</h2>
+          <div class="grid">
+            <div>
+              <label>Custom Add (liste)</label>
+              <pre id="customAddJson"></pre>
+            </div>
+            <div>
+              <label>Sil (Tür + Key)</label>
+              <input id="removeCollection" placeholder="collection (fields/animals/vehicles/factories/chains/finance)"/>
+              <input id="removeKey" placeholder="ör. id veya type veya symbol"/>
+              <div style="height:8px"></div>
+              <button id="removeItem">Sil</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------- Demo credentials ----------
+ admin / password123  -> full
+ guest / (button)     -> read-write limited
+----------------------------------------*/
+
+const initialData = {
+  "finance": {
+    "currencies": {
+      "USD": { "buy": 32.5, "sell": 32.8, "volatility": 0.015 },
+      "EUR": { "buy": 35.1, "sell": 35.4, "volatility": 0.013 },
+      "GOLD": { "buy": 2450, "sell": 2480, "volatility": 0.020 }
+    },
+    "stocks": [
+      { "symbol": "TARIM_A", "price": 12.5, "volatility": 0.03 },
+      { "symbol": "SUT_B", "price": 8.7, "volatility": 0.02 },
+      { "symbol": "GUBRE_C", "price": 21.3, "volatility": 0.04 }
+    ],
+    "loans": [
+      { "loanAmount": 1000000, "interestRate": 0.0012, "dailyPayment": 9000, "remainingDays": 365 }
+    ],
+    "deposits": [
+      { "amount": 500000, "savingRate": 0.0006 }
+    ],
+    "inflationRate": 0.0025
+  },
+
+  "fields": [
+    { "id": 1, "size": 200, "soil": 0.82, "crop": "wheat", "yield": 350 },
+    { "id": 2, "size": 150, "soil": 0.75, "crop": "corn", "yield": 420 },
+    { "id": 3, "size": 300, "soil": 0.90, "crop": "soy", "yield": 280 }
+  ],
+
+  "crops": {
+    "wheat": { "basePrice": 8, "yield": 350, "season": "spring" },
+    "corn": { "basePrice": 6, "yield": 420, "season": "summer" },
+    "soy": { "basePrice": 12, "yield": 280, "season": "summer" },
+    "barley": { "basePrice": 7, "yield": 360, "season": "spring" }
+  },
+
+  "animals": {
+    "cow":     { "dailyProduction": 12, "feedCost": 8,  "sellPrice": 45000 },
+    "buffalo": { "dailyProduction": 18, "feedCost": 12, "sellPrice": 60000 },
+    "goat":    { "dailyProduction": 4,  "feedCost": 3,  "sellPrice": 8000 },
+    "sheep":   { "dailyProduction": 3,  "feedCost": 2,  "sellPrice": 7000 }
+  },
+
+  "animalFarms": [
+    { "type": "cow", "count": 800, "health": 0.91 },
+    { "type": "buffalo", "count": 200, "health": 0.88 }
+  ],
+
+  "vehicles": [
+    {"type":"dieselTractor","fuelPerHour":6,"efficiency":1.0,"price":900000},
+    {"type":"electricTractor","electricityCost":4,"efficiency":1.25,"price":1500000},
+    {"type":"harvester","fuelPerHour":10,"efficiency":1.5,"price":2500000}
+  ],
+
+  "factories": {
+    "mill": {"input":{"wheat":10},"output":{"flour":7},"processingCost":3},
+    "bakery": {"input":{"flour":2},"output":{"bread":1},"processingCost":4},
+    "feedFactory": {"input":{"corn":5,"soy":2},"output":{"animalFeed":3},"processingCost":4},
+    "dairyFactory": {"input":{"milk":10},"output":{"cheese":1},"processingCost":6},
+    "chocolateFactory": {"input":{"milk":5,"kakao":3},"output":{"chocolate":1},"processingCost":12}
+  },
+
+  "productionChains": [
+    {"name":"Buğday → Un → Ekmek","level1":{"wheat":10000},"level2":{"flour":7000},"final":{"bread":3500}},
+    {"name":"Süt → Peynir","level1":{"milk":10000},"final":{"cheese":1000}},
+    {"name":"Mısır + Soya → Yem","level1":{"corn":5000,"soy":1000},"final":{"animalFeed":3000}}
+  ],
+
+  "customAdd": [],
+  "customRemove": []
+};
+
+let state = JSON.parse(JSON.stringify(initialData));
+let session = { user: null, type: null }; // type: admin | guest
+
+/* ---------- UI helpers ---------- */
+
+function $(id){return document.getElementById(id);}
+
+function renderAll(){
+  $('rawJson').textContent = JSON.stringify(state,null,2);
+  $('financeJson').textContent = JSON.stringify(state.finance,null,2);
+  $('fieldsJson').textContent = JSON.stringify(state.fields,null,2);
+  $('animalsJson').textContent = JSON.stringify(state.animals,null,2);
+  $('vehiclesJson').textContent = JSON.stringify(state.vehicles,null,2);
+  $('factoriesJson').textContent = JSON.stringify(state.factories,null,2);
+  $('chainsJson').textContent = JSON.stringify(state.productionChains,null,2);
+  $('customAddJson').textContent = JSON.stringify(state.customAdd,null,2);
+  // stats
+  const totalFields = state.fields.reduce((s,f)=>s+f.size,0);
+  const totalAnimals = state.animalFarms.reduce((s,a)=>s+a.count,0);
+  const statsHtml = `
+    <div class="small">Toplam Tarla (da): <strong>${totalFields}</strong></div>
+    <div class="small">Toplam Hayvan Sayısı: <strong>${totalAnimals}</strong></div>
+    <div class="small">Kredi Adedi: <strong>${state.finance.loans.length}</strong></div>
+    <div class="small">Mevcut Döviz/Altın: <strong>${Object.keys(state.finance.currencies).length}</strong></div>
+  `;
+  $('stats').innerHTML = statsHtml;
+}
+
+/* ---------- Auth & navigation ---------- */
+
+$('loginBtn').addEventListener('click', ()=>{
+  const u = $('username').value.trim();
+  const p = $('password').value;
+  if(u==='admin' && p==='password123'){
+    session.user = 'admin';
+    session.type = 'admin';
+    openDashboard();
+  } else {
+    alert('Hatalı kullanıcı adı veya şifre. Hazır kullanıcı: admin / password123');
+  }
+});
+$('guestBtn').addEventListener('click', ()=>{
+  session.user = 'guest';
+  session.type = 'guest';
+  openDashboard();
+});
+$('logout').addEventListener('click', ()=>{
+  session.user = null; session.type = null;
+  document.getElementById('dashboardView').style.display='none';
+  document.getElementById('loginView').style.display='block';
+});
+
+function openDashboard(){
+  $('loginView').style.display='none';
+  $('dashboardView').style.display='block';
+  $('whoLabel').textContent = session.user==='admin' ? 'Admin' : 'Misafir';
+  $('sessionType').textContent = session.type==='admin' ? 'Tam erişim' : 'Misafir erişimi';
+  renderAll();
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    // show panel
+    const tab = t.getAttribute('data-tab');
+    document.querySelectorAll('#panels > .panel').forEach(p=>p.style.display='none');
+    const sel = document.getElementById(tab);
+    if(sel) sel.style.display='block';
+  });
+});
+
+/* ---------- Actions: add/remove ---------- */
+$('downloadJson').addEventListener('click', ()=>{
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state,null,2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", "farm_system.json");
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+});
+
+$('addLoan').addEventListener('click', ()=>{
+  const amt = Number($('loanAmount').value)||0;
+  const daily = Number($('loanDaily').value)||0;
+  const rate = Number($('loanRate').value)||0.001;
+  if(amt>0){ state.finance.loans.push({loanAmount:amt,interestRate:rate,dailyPayment:daily,remainingDays:365}); renderAll(); }
+});
+
+$('addField').addEventListener('click', ()=>{
+  const size = Number($('fieldSize').value)||0;
+  const soil = Number($('fieldSoil').value)||0.8;
+  const crop = $('fieldCrop').value||'wheat';
+  const y = Number($('fieldYield').value)||300;
+  if(size>0){ const id = (state.fields.length?Math.max(...state.fields.map(f=>f.id))+1:1); state.fields.push({id:id,size:size,soil:soil,crop:crop,yield:y}); renderAll(); }
+});
+
+$('addAnimalType').addEventListener('click', ()=>{
+  const t = $('animalType').value.trim(); if(!t) return alert('type gir');
+  const prod = Number($('animalProd').value)||1;
+  const feed = Number($('animalFeed').value)||1;
+  const price = Number($('animalPrice').value)||1000;
+  state.animals[t] = {dailyProduction:prod,feedCost:feed,sellPrice:price};
+  renderAll();
+});
+
+$('addVehicle').addEventListener('click', ()=>{
+  const typ = $('vehType').value||'newVeh';
+  const fuel = Number($('vehFuel').value)||0;
+  const eff = Number($('vehEff').value)||1.0;
+  const price = Number($('vehPrice').value)||1000;
+  state.vehicles.push({type:typ,fuelPerHour:fuel,efficiency:eff,price:price});
+  renderAll();
+});
+
+$('addFactory').addEventListener('click', ()=>{
+  try{
+    const obj = JSON.parse($('factoryJson').value);
+    const key = obj.type || ('f'+(Object.keys(state.factories).length+1));
+    state.factories[key] = obj;
+    renderAll();
+  }catch(e){ alert('Geçerli JSON giriniz: '+e.message); }
+});
+
+$('addChain').addEventListener('click', ()=>{
+  try{
+    const obj = JSON.parse($('chainJson').value);
+    state.productionChains.push(obj);
+    renderAll();
+  }catch(e){ alert('Geçerli JSON giriniz: '+e.message); }
+});
+
+$('removeItem').addEventListener('click', ()=>{
+  const col = $('removeCollection').value.trim();
+  const key = $('removeKey').value.trim();
+  if(!col || !key) return alert('collection ve key giriniz');
+  if(col==='fields'){
+    state.fields = state.fields.filter(f=>String(f.id)!==key);
+  } else if(col==='animals'){
+    delete state.animals[key];
+  } else if(col==='vehicles'){
+    state.vehicles = state.vehicles.filter(v=>v.type!==key);
+  } else if(col==='factories'){
+    delete state.factories[key];
+  } else if(col==='chains'){
+    state.productionChains = state.productionChains.filter(c=>c.name!==key);
+  } else if(col==='finance'){
+    state.finance.stocks = state.finance.stocks.filter(s=>s.symbol!==key);
+    state.finance.currencies && delete state.finance.currencies[key];
+  } else {
+    return alert('Bilinmeyen collection. Kullan: fields/animals/vehicles/factories/chains/finance');
+  }
+  renderAll();
+});
+
+/* ---------- Init ---------- */
+renderAll();
+
+</script>
+</body>
+</html>
